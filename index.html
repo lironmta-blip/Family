@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4299e1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="משפחת הבלר">
+    <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22%D7%9E%D7%A9%D7%A4%D7%97%D7%AA%20%D7%94%D7%91%D7%9C%D7%A8%22%2C%22short_name%22%3A%22%D7%94%D7%91%D7%9C%D7%A8%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f5f7fa%22%2C%22theme_color%22%3A%22%234299e1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%253D%2522http%253A%252F%252Fwww.w3.org%252F2000%252Fsvg%2522%2520viewBox%253D%25220%25200%2520100%2520100%2522%253E%253Crect%2520fill%253D%2522%25234299e1%2522%2520width%253D%2522100%2522%2520height%253D%2522100%2522%2520rx%253D%252215%2522%252F%253E%253Ctext%2520x%253D%252250%2525%2522%2520y%253D%252265%2525%2522%2520font-size%253D%252260%2522%2520text-anchor%253D%2522middle%2522%253E%25F0%259F%258F%25A1%253C%252Ftext%253E%253C%252Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%234299e1' width='100' height='100' rx='15'/%3E%3Ctext x='50%25' y='65%25' font-size='60' text-anchor='middle'%3E🏡%3C/text%3E%3C/svg%3E">
+    <title>משפחת הבלר</title>
+
+    <!-- Firebase - loaded synchronously in head to ensure availability -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-main: #f5f7fa;
+            --bg-card: white;
+            --bg-section: #f7fafc;
+            --text-main: #2d3748;
+            --text-secondary: #718096;
+            --text-muted: #a0aec0;
+            --border-color: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        body.dark {
+            --bg-main: #1a202c;
+            --bg-card: #2d3748;
+            --bg-section: #1a202c;
+            --text-main: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --text-muted: #718096;
+            --border-color: #4a5568;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: var(--bg-main);
+            min-height: 100vh;
+            color: var(--text-main);
+            padding-bottom: 80px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .loading.hidden {
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .dark-mode-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--bg-section);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .dark-mode-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .sync-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        .sync-badge.online {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+
+        .sync-badge.offline {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding: 4px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 0.95em;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            background: var(--bg-section);
+            color: #4299e1;
+        }
+
+        .tab.active {
+            background: #4299e1;
+            color: white;
+        }
+
+        .content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.95;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .btn-delete {
+            background: #fc8181;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #f56565;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85em;
+        }
+
+        /* Button hierarchy: primary action prominent, delete subtle */
+        .btn-action-primary {
+            background: #48bb78;
+            color: white;
+            font-weight: 600;
+            padding: 8px 16px;
+        }
+
+        .btn-action-primary:hover {
+            background: #38a169;
+        }
+
+        .btn-action-secondary {
+            background: var(--bg-section);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            font-size: 0.85em;
+        }
+
+        .btn-action-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .btn-action-delete {
+            background: transparent;
+            color: #a0aec0;
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            font-size: 0.85em;
+        }
+
+        .btn-action-delete:hover {
+            background: #fed7d7;
+            color: #c53030;
+            border-color: #fc8181;
+        }
+
+        .items-container {
+            display: grid;
+            gap: 12px;
+        }
+
+        .item-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.2s;
+        }
+
+        .item-card:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .item-card.completed {
+            opacity: 0.6;
+            background: var(--bg-section);
+        }
+
+        .item-card.edit-mode {
+            background: #fffbeb;
+            border: 2px dashed #f6ad55;
+        }
+
+        .item-title {
+            font-size: 1.1em;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+
+        .item-card.completed .item-title {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .badge-person {
+            background: #d6bcfa;
+            color: #553c9a;
+        }
+
+        .badge-category {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .badge-updated {
+            background: #fed7d7;
+            color: #c53030;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .add-section {
+            background: var(--bg-section);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95em;
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        textarea {
+            min-height: 70px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .edit-input {
+            border-color: #f6ad55;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            z-index: 10000;
+            display: none;
+            font-weight: 500;
+        }
+
+        .notification.show {
+            display: block;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .activity-feed {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 12px;
+            border-right: 3px solid #4299e1;
+            background: var(--bg-section);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .activity-time {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            margin-top: 4px;
+        }
+
+        /* Search bar */
+        .search-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95em;
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(66, 153, 225, 0.4);
+            transition: all 0.3s;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(66, 153, 225, 0.6);
+        }
+
+        .fab:active {
+            transform: scale(0.95);
+        }
+
+        .fab.show {
+            display: flex;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .content {
+                padding: 16px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stat-number {
+                font-size: 2em;
+            }
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 9998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: var(--text-main);
+        }
+
+        .modal h2 {
+            margin-bottom: 16px;
+        }
+
+        .modal .step {
+            background: var(--bg-section);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+        }
+
+        .modal .step strong {
+            color: #4299e1;
+        }
+
+        .modal code {
+            background: var(--bg-main);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .settings-btn {
+            background: var(--bg-section);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .settings-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .telegram-status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-right: 8px;
+        }
+
+        .telegram-status.connected {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+
+        .telegram-status.disconnected {
+            background: #fed7d7;
+            color: #c53030;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 20px; color: #718096;">מתחבר...</p>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- FAB -->
+    <button class="fab" id="fab" onclick="handleFabClick()">➕</button>
+
+    <!-- User Picker Modal -->
+    <div class="modal-overlay" id="userPickerModal" onclick="if(event.target===this && !needsUserSelection)closeUserPicker()">
+        <div class="modal" style="max-width: 360px;">
+            <h2 style="text-align: center;">👤 מי משתמש?</h2>
+            <div class="initial-pick-message" style="display: none; background: #dbeafe; color: #1e40af; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9em; text-align: center;">
+                👋 ברוכים הבאים למשפחת הבלר!<br>
+                <strong>אנא בחר/י מי משתמש/ת במכשיר הזה</strong>
+            </div>
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px; font-size: 0.9em;">בחר משתמש פעיל</p>
+            
+            <button class="btn btn-primary" onclick="setCurrentUser('לירון')" style="width: 100%; margin-bottom: 10px; padding: 14px; font-size: 1.05em;">
+                👨 לירון
+            </button>
+            <button class="btn btn-primary" onclick="setCurrentUser('יולי')" style="width: 100%; margin-bottom: 10px; padding: 14px; font-size: 1.05em;">
+                👩 יולי
+            </button>
+            <button class="btn btn-primary" onclick="setCurrentUser('ליה')" style="width: 100%; margin-bottom: 16px; padding: 14px; font-size: 1.05em; background: #805ad5;">
+                👧 ליה <span style="font-size: 0.75em; opacity: 0.9;">(צפייה בלבד)</span>
+            </button>
+            
+            <button class="btn btn-delete" onclick="closeUserPicker()" style="width: 100%;">
+                ✖️ ביטול
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+        <div class="modal">
+            <h2>⚙️ הגדרות</h2>
+            
+            <div id="viewerSettingsMsg" style="display: none; background: #fed7d7; color: #c53030; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9em;">
+                👁️ ליה במצב צפייה בלבד. שינוי הגדרות זמין רק ללירון או יולי.
+            </div>
+            
+            <div class="settings-sensitive">
+            <h3 style="margin: 20px 0 10px;">🔔 התראות דפדפן</h3>
+            <button class="btn btn-primary" onclick="requestNotificationPermission()" style="width: 100%; margin-bottom: 20px;">
+                הפעל התראות דפדפן
+            </button>
+
+            <h3 style="margin: 20px 0 10px;">📱 חיבור לטלגרם</h3>
+            <div style="margin-bottom: 12px;">
+                <span class="telegram-status disconnected" id="telegramStatus">📱 טלגרם לא מחובר</span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9em; margin-bottom: 12px;">
+                קבלו התראות בטלגרם על כל משימה/קנייה חדשה!
+            </p>
+            <div style="background: #dbeafe; color: #1e40af; padding: 10px; border-radius: 8px; font-size: 0.85em; margin-bottom: 8px;">
+                💡 <strong>חשוב:</strong> כדי שגם פעולות מהמכשיר של יולי ישלחו התראות, יש להזין במכשיר שלה את <strong>אותו Bot Token ואותו Chat ID</strong> שמוגדרים אצל לירון.
+            </div>
+            <div style="background: #fed7d7; color: #c53030; padding: 10px; border-radius: 8px; font-size: 0.85em; margin-bottom: 12px;">
+                ⚠️ אם Chat ID שונה בין המכשירים, ההתראות עלולות להישלח למקום אחר.
+            </div>
+            <div style="background: #fef3c7; color: #92400e; padding: 10px; border-radius: 8px; font-size: 0.85em; margin-bottom: 12px;">
+                🔒 <strong>הערה:</strong> טלגרם מיועד לשימוש אישי בלבד. אל תשמרו מידע רגיש בהודעות.
+            </div>
+
+            <div class="step">
+                <strong>שלב 1:</strong> פתחו את טלגרם וחפשו את הבוט: <code>@BotFather</code>
+            </div>
+            <div class="step">
+                <strong>שלב 2:</strong> שלחו הודעה: <code>/newbot</code> ועקבו אחר ההוראות (תנו לבוט שם)
+            </div>
+            <div class="step">
+                <strong>שלב 3:</strong> תקבלו <strong>Token</strong> - העתיקו אותו לכאן 👇
+            </div>
+            <input type="text" id="telegramToken" placeholder="Bot Token" style="margin-bottom: 12px;">
+
+            <div class="step">
+                <strong>שלב 4:</strong> צרו קבוצה חדשה בטלגרם, הוסיפו את הבוט שלכם + את בני המשפחה
+            </div>
+            <div class="step">
+                <strong>שלב 5:</strong> שלחו הודעה כלשהי בקבוצה
+            </div>
+            <div class="step">
+                <strong>שלב 6:</strong> לחצו על הכפתור למטה כדי לקבל את <strong>Chat ID</strong> אוטומטית
+            </div>
+            <button class="btn btn-primary" onclick="getChatId()" style="width: 100%; margin-bottom: 12px;">
+                🔍 קבל Chat ID אוטומטית
+            </button>
+            <input type="text" id="telegramChatId" placeholder="Chat ID (יתמלא אוטומטית)" style="margin-bottom: 8px;">
+            <div id="currentChatIdDisplay" style="background: var(--bg-section); padding: 8px 12px; border-radius: 6px; font-size: 0.85em; margin-bottom: 12px; display: none;">
+                <span style="color: var(--text-secondary);">Chat ID שמור במכשיר זה:</span>
+                <code id="currentChatIdValue" style="display: block; margin-top: 4px; font-weight: bold;">-</code>
+            </div>
+
+            <button class="btn btn-success" onclick="saveTelegramSettings()" style="width: 100%; margin-bottom: 10px;">
+                💾 שמור והפעל
+            </button>
+            <button class="btn btn-primary" onclick="testTelegram()" style="width: 100%; margin-bottom: 10px;">
+                🧪 בדוק חיבור
+            </button>
+            <button class="btn btn-delete" onclick="disconnectTelegram()" style="width: 100%; margin-bottom: 20px;">
+                🔌 נתק טלגרם
+            </button>
+
+            <h3 style="margin: 20px 0 10px;">📧 שליחת מייל</h3>
+            <input type="text" id="emailRecipient" placeholder="כתובת מייל (לדוגמה: techs@example.com)" style="margin-bottom: 8px;">
+            <input type="text" id="emailSubject" placeholder="נושא" style="margin-bottom: 8px;">
+            <textarea id="emailBody" placeholder="גוף ההודעה" style="margin-bottom: 12px;"></textarea>
+            <button class="btn btn-primary" onclick="sendEmail()" style="width: 100%; margin-bottom: 8px;">
+                📧 פתח אפליקציית מייל
+            </button>
+            <button class="btn btn-primary" onclick="openGmail()" style="width: 100%; margin-bottom: 20px; background: #ea4335;">
+                📨 פתח בג'ימייל
+            </button>
+            </div>
+            <!-- End of settings-sensitive -->
+
+            <h3 style="margin: 20px 0 10px;">ℹ️ מידע טכני</h3>
+            <div style="background: var(--bg-section); padding: 10px; border-radius: 8px; font-size: 0.85em; margin-bottom: 20px;">
+                <div>קוד הבית: <code id="settingsHouseId">family-habler-main</code></div>
+                <div style="margin-top: 6px;">משתמש נוכחי: <strong id="settingsCurrentUser">-</strong></div>
+            </div>
+
+            <button class="btn btn-delete" onclick="closeSettings()" style="width: 100%;">
+                ✖️ סגור
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="container" id="app" style="display: none;">
+        <div class="header">
+            <button class="dark-mode-toggle" onclick="toggleDarkMode()" id="darkModeBtn">🌙</button>
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+            <h1>🏡 משפחת הבלר</h1>
+            <p style="color: var(--text-secondary); margin: 8px 0;">לירון, יולי, ליה ורומי 💕</p>
+            <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                <div class="sync-badge" id="syncBadge">
+                    <span id="statusText">מתחבר...</span>
+                </div>
+                <span style="color: var(--text-secondary); font-size: 0.9em;">·</span>
+                <span style="font-size: 0.9em; color: var(--text-secondary);">משתמש:</span>
+                <strong id="currentUserDisplay" style="color: #4299e1;">-</strong>
+                <span id="readOnlyBadge" style="display: none; background: #ede9fe; color: #6b46c1; padding: 3px 10px; border-radius: 12px; font-size: 0.8em; font-weight: 500;">👁️ צפייה בלבד</span>
+                <button class="btn btn-small" onclick="switchUser()" style="background: var(--bg-section); color: var(--text-main); padding: 4px 10px; font-size: 0.8em;">🔄 החלף</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="dashboard">🏠 דף הבית</button>
+            <button class="tab" data-tab="tasks">📋 משימות</button>
+            <button class="tab" data-tab="shopping">🛒 קניות</button>
+            <button class="tab" data-tab="activity">🔔 פעילות</button>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard -->
+            <div id="dashboard" class="tab-content active">
+                <h2 style="text-align: center; margin-bottom: 20px;">👋 מה המצב היום?</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card" style="background: linear-gradient(135deg, #f56565 0%, #c53030 100%);" onclick="goToTab('tasks')">
+                        <div class="stat-number" id="urgentCount">0</div>
+                        <div class="stat-label">🔥 באיחור</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);" onclick="goToTab('tasks')">
+                        <div class="stat-number" id="todayCount">0</div>
+                        <div class="stat-label">📅 היום</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);" onclick="goToTab('tasks')">
+                        <div class="stat-number" id="activeCount">0</div>
+                        <div class="stat-label">✅ פעילות</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);" onclick="goToTab('shopping')">
+                        <div class="stat-number" id="shoppingCount">0</div>
+                        <div class="stat-label">🛒 קניות</div>
+                    </div>
+                </div>
+
+                <h3 style="margin: 20px 0;">🔔 פעילות אחרונה</h3>
+                <div class="activity-feed" id="dashboardActivity"></div>
+            </div>
+
+            <!-- Tasks -->
+            <div id="tasks" class="tab-content">
+                <div class="add-section" id="addTaskForm" style="display: none;">
+                    <h2 style="margin-bottom: 16px;">➕ משימה חדשה</h2>
+                    <div class="form-grid">
+                        <input type="text" id="taskTitle" placeholder="שם המשימה">
+                        <select id="taskCategory">
+                            <option value="בית">🏠 בית</option>
+                            <option value="ליה">👧 ליה</option>
+                            <option value="רומי">👧 רומי</option>
+                            <option value="ליה ורומי יחד">👧 ליה ורומי יחד</option>
+                            <option value="קניות">🛒 קניות</option>
+                            <option value="אחר">📦 אחר</option>
+                        </select>
+                        <select id="taskAssignee">
+                            <option value="לירון">לירון</option>
+                            <option value="יולי">יולי</option>
+                            <option value="ליה">ליה</option>
+                            <option value="לירון ויולי">לירון ויולי</option>
+                        </select>
+                        <select id="taskDateType">
+                            <option value="deadline">⏳ עד תאריך</option>
+                            <option value="specific">📅 בתאריך ספציפי</option>
+                        </select>
+                        <input type="date" id="taskDue">
+                    </div>
+                    <textarea id="taskDescription" placeholder="פרטים נוספים (אופציונלי)"></textarea>
+                    <div style="display: flex; gap: 8px; margin-top: 12px;">
+                        <button class="btn btn-primary" onclick="createTask()">הוסף</button>
+                        <button class="btn btn-delete" onclick="toggleAddTaskForm()">ביטול</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="toggleAddTaskForm()" id="addTaskBtn" style="margin-bottom: 20px;">➕ משימה חדשה</button>
+                
+                <!-- Search & Filters -->
+                <div class="search-bar">
+                    <input type="text" id="searchTasks" class="search-input" 
+                           placeholder="🔍 חפש משימה..." oninput="renderTasks()">
+                    <select id="filterTaskAssignee" onchange="renderTasks()">
+                        <option value="">כולם</option>
+                        <option value="לירון">לירון</option>
+                        <option value="יולי">יולי</option>
+                        <option value="ליה">ליה</option>
+                        <option value="לירון ויולי">לירון ויולי</option>
+                    </select>
+                    <select id="filterTaskStatus" onchange="renderTasks()">
+                        <option value="">הכל</option>
+                        <option value="open">פתוח</option>
+                        <option value="done">הושלם</option>
+                        <option value="overdue">באיחור</option>
+                        <option value="today">היום</option>
+                        <option value="week">השבוע</option>
+                    </select>
+                </div>
+                
+                <div id="tasksContainer" class="items-container"></div>
+            </div>
+
+            <!-- Shopping -->
+            <div id="shopping" class="tab-content">
+                <div class="add-section">
+                    <h2 style="margin-bottom: 16px;">➕ פריט חדש</h2>
+                    <div class="form-grid">
+                        <input type="text" id="shoppingItem" placeholder="שם הפריט">
+                        <input type="number" id="shoppingQty" value="1" min="1" placeholder="כמות">
+                        <select id="shoppingCategory">
+                            <option value="סופר">🛒 סופר</option>
+                            <option value="סופר בעבודה">🏢 סופר בעבודה</option>
+                            <option value="פארם">💊 פארם</option>
+                            <option value="בית">🏠 בית</option>
+                            <option value="ילדות">👧 ילדות</option>
+                            <option value="אחר">📦 אחר</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="createShoppingItem()">הוסף</button>
+                </div>
+
+                <div id="shoppingContainer" class="items-container"></div>
+            </div>
+
+            <!-- Activity -->
+            <div id="activity" class="tab-content">
+                <h2 style="margin-bottom: 20px;">🔔 פעילות אחרונה</h2>
+                <div class="activity-feed" id="activityFeed"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        
+        // Family users and their roles
+        const FAMILY_USERS = {
+            'לירון': { role: 'editor' },
+            'יולי': { role: 'editor' },
+            'ליה': { role: 'viewer' }
+        };
+
+        function isValidUser(user) {
+            return !!FAMILY_USERS[user];
+        }
+
+        function getUserRole(user) {
+            return FAMILY_USERS[user]?.role || 'viewer';
+        }
+
+        function isReadOnlyUser() {
+            return getUserRole(CURRENT_USER) === 'viewer';
+        }
+
+        // Guard function - blocks editing actions for viewers
+        function ensureCanEdit() {
+            if (isReadOnlyUser()) {
+                notify('מצב צפייה בלבד - אין אפשרות לבצע שינויים', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        // Shared HOUSE_ID - everyone uses the same house unless URL specifies otherwise
+        const urlParams = new URLSearchParams(window.location.search);
+        const houseFromUrl = urlParams.get('house');
+        const HOUSE_ID = houseFromUrl || 'family-habler-main';
+        localStorage.setItem('houseId', HOUSE_ID);
+
+        // Load current user with validation - no silent default!
+        // If no valid user is saved, we'll force user selection on app load
+        let savedUser = localStorage.getItem('currentUser');
+        const needsUserSelection = !isValidUser(savedUser);
+        const CURRENT_USER = isValidUser(savedUser) ? savedUser : null;
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCHjzZwTqg8yTa26QFqMoagJKIhLTG2okY",
+            authDomain: "family-monday.firebaseapp.com",
+            databaseURL: "https://family-monday-default-rtdb.firebaseio.com",
+            projectId: "family-monday",
+            storageBucket: "family-monday.firebasestorage.app",
+            messagingSenderId: "618474686952",
+            appId: "1:618474686952:web:240a21abb8a7afae40fc5d"
+        };
+
+        let db = null;
+        let tasksRef = null;
+        let shoppingRef = null;
+        let activityRef = null;
+        let tasksCache = {};
+        let shoppingCache = {};
+        let editingTaskId = null;
+        let editingShoppingId = null;
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        
+        // Wait for Firebase to be available (with retry)
+        function waitForFirebase(maxAttempts = 20) {
+            return new Promise((resolve, reject) => {
+                let attempts = 0;
+                const check = () => {
+                    if (typeof firebase !== 'undefined') {
+                        resolve();
+                    } else if (attempts++ >= maxAttempts) {
+                        reject(new Error('Firebase לא נטען אחרי 10 שניות - יתכן שיש חוסם רשת או בעיית אינטרנט'));
+                    } else {
+                        setTimeout(check, 500);
+                    }
+                };
+                check();
+            });
+        }
+
+        window.addEventListener('load', async () => {
+            // If no valid user selected, show user picker FIRST and block app
+            if (needsUserSelection) {
+                hideLoading();
+                document.getElementById('app').style.display = 'none';
+                showInitialUserPicker();
+                return;
+            }
+            
+            try {
+                // Wait for Firebase library to be available
+                await waitForFirebase();
+
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                
+                tasksRef = db.ref(`households/${HOUSE_ID}/tasks`);
+                shoppingRef = db.ref(`households/${HOUSE_ID}/shopping`);
+                activityRef = db.ref(`households/${HOUSE_ID}/activity`);
+                
+                setupRealtimeListeners();
+                
+                // Update current user display
+                updateCurrentUserDisplay();
+                
+                // Apply read-only mode if Lia
+                applyReadOnlyMode();
+                
+            } catch (error) {
+                console.error('Firebase error:', error);
+                updateStatus(false, '📴 לא מקוון');
+                notify('שגיאה: ' + error.message, 'error');
+            }
+            
+            hideLoading();
+            updateDashboard();
+        });
+
+        function showInitialUserPicker() {
+            // Show user picker as non-cancellable modal
+            const modal = document.getElementById('userPickerModal');
+            modal.classList.add('show');
+            // Hide the cancel button - user MUST choose
+            const cancelBtn = modal.querySelector('.btn-delete');
+            if (cancelBtn) cancelBtn.style.display = 'none';
+            // Add intro message
+            const introMsg = modal.querySelector('.initial-pick-message');
+            if (introMsg) introMsg.style.display = 'block';
+        }
+
+        function updateCurrentUserDisplay() {
+            const display = document.getElementById('currentUserDisplay');
+            if (display) display.textContent = CURRENT_USER;
+            
+            // Show "view only" badge for Lia
+            const badge = document.getElementById('readOnlyBadge');
+            if (badge) {
+                badge.style.display = isReadOnlyUser() ? 'inline-block' : 'none';
+            }
+        }
+
+        function switchUser() {
+            document.getElementById('userPickerModal').classList.add('show');
+        }
+
+        function closeUserPicker() {
+            document.getElementById('userPickerModal').classList.remove('show');
+        }
+
+        function setCurrentUser(user) {
+            if (!isValidUser(user)) {
+                notify('משתמש לא תקין', 'error');
+                return;
+            }
+            localStorage.setItem('currentUser', user);
+            // Reload the page to apply user change
+            location.reload();
+        }
+
+        // ==========================================
+        // REAL-TIME LISTENERS (PER ITEM!)
+        // ==========================================
+        
+        function setupRealtimeListeners() {
+            // Real connection status monitoring
+            db.ref('.info/connected').on('value', (snap) => {
+                const connected = snap.val() === true;
+                updateStatus(connected, connected ? '✅ מסונכרן' : '📴 לא מקוון');
+            });
+
+            let initialTasksLoaded = false;
+            let initialShoppingLoaded = false;
+
+            // Load initial data explicitly, then enable notifications
+            tasksRef.once('value').then(() => {
+                initialTasksLoaded = true;
+            });
+
+            shoppingRef.once('value').then(() => {
+                initialShoppingLoaded = true;
+            });
+
+            tasksRef.on('child_added', (snapshot) => {
+                const task = snapshot.val();
+                task.id = snapshot.key;
+                tasksCache[task.id] = task;
+                renderTasks();
+                updateDashboard();
+
+                // Browser notification if added by someone else (after initial load)
+                if (initialTasksLoaded && task.lastEditedBy !== CURRENT_USER) {
+                    showBrowserNotification(
+                        '📋 משימה חדשה',
+                        `${task.lastEditedBy} הוסיף: ${task.title}`
+                    );
+                }
+            });
+
+            tasksRef.on('child_changed', (snapshot) => {
+                const task = snapshot.val();
+                task.id = snapshot.key;
+                tasksCache[task.id] = task;
+                renderTasks();
+                updateDashboard();
+                if (task.lastEditedBy !== CURRENT_USER) {
+                    notify(`${task.lastEditedBy} עדכן: ${task.title}`, 'success');
+                }
+            });
+
+            tasksRef.on('child_removed', (snapshot) => {
+                delete tasksCache[snapshot.key];
+                renderTasks();
+                updateDashboard();
+            });
+
+            shoppingRef.on('child_added', (snapshot) => {
+                const item = snapshot.val();
+                item.id = snapshot.key;
+                shoppingCache[item.id] = item;
+                renderShopping();
+                updateDashboard();
+
+                if (initialShoppingLoaded && item.lastEditedBy !== CURRENT_USER) {
+                    showBrowserNotification(
+                        '🛒 פריט חדש לקניות',
+                        `${item.lastEditedBy} הוסיף: ${item.item}`
+                    );
+                }
+            });
+
+            shoppingRef.on('child_changed', (snapshot) => {
+                const item = snapshot.val();
+                item.id = snapshot.key;
+                shoppingCache[item.id] = item;
+                renderShopping();
+                updateDashboard();
+            });
+
+            shoppingRef.on('child_removed', (snapshot) => {
+                delete shoppingCache[snapshot.key];
+                renderShopping();
+                updateDashboard();
+            });
+
+            activityRef.limitToLast(20).on('value', (snapshot) => {
+                renderActivityFeed(snapshot.val());
+            });
+        }
+
+        // ==========================================
+        // CRUD OPERATIONS
+        // ==========================================
+        
+        async function createTask() {
+            if (!ensureCanEdit()) return;
+            
+            const title = document.getElementById('taskTitle').value.trim();
+            const category = document.getElementById('taskCategory').value;
+            const assignee = document.getElementById('taskAssignee').value;
+            const dueInput = document.getElementById('taskDue').value;
+            const dateType = document.getElementById('taskDateType').value || 'deadline';
+            const description = document.getElementById('taskDescription').value.trim();
+
+            if (!title) {
+                notify('אנא הזן שם משימה', 'error');
+                return;
+            }
+
+            const task = {
+                title,
+                category,
+                assignedTo: assignee,
+                due: dueInput ? dueInput + 'T00:00:00' : null,
+                dateType,
+                description,
+                status: 'open',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                lastEditedBy: CURRENT_USER
+            };
+
+            try {
+                await tasksRef.push(task);
+                
+                await activityRef.push({
+                    type: 'task_created',
+                    user: CURRENT_USER,
+                    title: title,
+                    timestamp: Date.now()
+                });
+
+                // Send notifications
+                let dueText = '';
+                if (task.due) {
+                    const dueFormatted = formatDueDate(task.due);
+                    dueText = dateType === 'specific' 
+                        ? `\n📅 בתאריך: ${dueFormatted}` 
+                        : `\n⏳ עד תאריך: ${dueFormatted}`;
+                }
+                
+                sendTelegramMessage(
+                    `📋 <b>משימה חדשה</b>\n\n` +
+                    `📝 ${escapeHTML(title)}\n` +
+                    `👤 אחראי: ${escapeHTML(normalizeAssignee(assignee))}\n` +
+                    `📂 קטגוריה: ${escapeHTML(normalizeTaskCategory(category))}${dueText}\n\n` +
+                    `נוסף ע"י: ${escapeHTML(CURRENT_USER)}`
+                );
+
+                document.getElementById('taskTitle').value = '';
+                document.getElementById('taskDescription').value = '';
+                document.getElementById('taskDue').value = '';
+                toggleAddTaskForm();
+                
+                notify('✅ נוסף!', 'success');
+            } catch (error) {
+                notify('שגיאה בשמירה', 'error');
+            }
+        }
+
+        async function updateTask(id, updates) {
+            if (!ensureCanEdit()) return;
+            try {
+                updates.updatedAt = Date.now();
+                updates.lastEditedBy = CURRENT_USER;
+                await tasksRef.child(id).update(updates);
+            } catch (error) {
+                notify('שגיאה בעדכון', 'error');
+            }
+        }
+
+        async function deleteTask(id) {
+            if (!ensureCanEdit()) return;
+            if (confirm('למחוק את המשימה?')) {
+                try {
+                    await tasksRef.child(id).remove();
+                    notify('נמחק', 'success');
+                } catch (error) {
+                    notify('שגיאה במחיקה', 'error');
+                }
+            }
+        }
+
+        async function toggleTaskStatus(id, currentStatus) {
+            if (!ensureCanEdit()) return;
+            const newStatus = currentStatus === 'open' ? 'done' : 'open';
+            const task = tasksCache[id];
+            await updateTask(id, { status: newStatus });
+            
+            if (newStatus === 'done') {
+                await activityRef.push({
+                    type: 'task_completed',
+                    user: CURRENT_USER,
+                    taskId: id,
+                    title: task?.title || '',
+                    timestamp: Date.now()
+                });
+
+                // Send Telegram notification
+                if (task) {
+                    sendTelegramMessage(
+                        `✅ <b>משימה הושלמה</b>\n\n` +
+                        `📝 ${escapeHTML(task.title)}\n\n` +
+                        `סומן ע"י: ${escapeHTML(CURRENT_USER)}`
+                    );
+                }
+            }
+        }
+
+        async function createShoppingItem() {
+            if (!ensureCanEdit()) return;
+            
+            const item = document.getElementById('shoppingItem').value.trim();
+            const qty = document.getElementById('shoppingQty').value;
+            const category = document.getElementById('shoppingCategory').value;
+
+            if (!item) {
+                notify('אנא הזן פריט', 'error');
+                return;
+            }
+
+            const shopping = {
+                item,
+                quantity: Math.max(1, parseInt(qty, 10) || 1),
+                category: category || 'סופר',
+                status: 'pending',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                lastEditedBy: CURRENT_USER
+            };
+
+            try {
+                await shoppingRef.push(shopping);
+                
+                await activityRef.push({
+                    type: 'shopping_added',
+                    user: CURRENT_USER,
+                    item: item,
+                    timestamp: Date.now()
+                });
+
+                // Send notifications
+                const qtyText = qty > 1 ? `${qty}x ` : '';
+                sendTelegramMessage(
+                    `🛒 <b>פריט חדש לקניות</b>\n\n` +
+                    `📦 ${qtyText}${escapeHTML(item)}\n` +
+                    `📂 קטגוריה: ${escapeHTML(category || 'סופר')}\n\n` +
+                    `נוסף ע"י: ${escapeHTML(CURRENT_USER)}`
+                );
+
+                document.getElementById('shoppingItem').value = '';
+                document.getElementById('shoppingQty').value = '1';
+                notify('✅ נוסף!', 'success');
+            } catch (error) {
+                notify('שגיאה בשמירה', 'error');
+            }
+        }
+
+        async function toggleShoppingStatus(id, currentStatus) {
+            if (!ensureCanEdit()) return;
+            const newStatus = currentStatus === 'pending' ? 'bought' : 'pending';
+            const item = shoppingCache[id];
+            try {
+                await shoppingRef.child(id).update({
+                    status: newStatus,
+                    updatedAt: Date.now(),
+                    lastEditedBy: CURRENT_USER
+                });
+
+                // When marking as bought - notify
+                if (newStatus === 'bought' && item) {
+                    const isWorkSuper = item.category === 'סופר בעבודה';
+                    
+                    await activityRef.push({
+                        type: isWorkSuper ? 'shopping_taken' : 'shopping_bought',
+                        user: CURRENT_USER,
+                        item: item.item,
+                        timestamp: Date.now()
+                    });
+
+                    sendTelegramMessage(
+                        `✅ <b>${isWorkSuper ? 'פריט נלקח' : 'פריט נקנה'}</b>\n\n` +
+                        `📦 ${escapeHTML(item.item)}\n\n` +
+                        `סומן ע"י: ${escapeHTML(CURRENT_USER)}`
+                    );
+                }
+            } catch (error) {
+                notify('שגיאה בעדכון', 'error');
+            }
+        }
+
+        async function deleteShopping(id) {
+            if (!ensureCanEdit()) return;
+            if (confirm('למחוק?')) {
+                try {
+                    await shoppingRef.child(id).remove();
+                } catch (error) {
+                    notify('שגיאה במחיקה', 'error');
+                }
+            }
+        }
+
+        // Edit shopping item
+        function startEditShopping(id) {
+            if (!ensureCanEdit()) return;
+            editingShoppingId = id;
+            renderShopping();
+        }
+
+        function cancelShoppingEdit() {
+            editingShoppingId = null;
+            renderShopping();
+        }
+
+        async function saveShoppingEdit(id) {
+            if (!ensureCanEdit()) return;
+            const item = document.getElementById('editShoppingItem').value.trim();
+            const qty = document.getElementById('editShoppingQty').value;
+            const category = document.getElementById('editShoppingCategory').value;
+
+            if (!item) {
+                notify('אנא הזן שם פריט', 'error');
+                return;
+            }
+
+            const newQuantity = Math.max(1, parseInt(qty, 10) || 1);
+            const oldItem = shoppingCache[id];
+
+            // Check if anything actually changed
+            const hasChanges = !oldItem ||
+                oldItem.item !== item ||
+                oldItem.quantity !== newQuantity ||
+                (oldItem.category || 'סופר') !== category;
+
+            try {
+                await shoppingRef.child(id).update({
+                    item,
+                    quantity: newQuantity,
+                    category,
+                    updatedAt: Date.now(),
+                    lastEditedBy: CURRENT_USER
+                });
+                editingShoppingId = null;
+                notify('✅ עודכן', 'success');
+
+                // Only send Telegram if something actually changed
+                if (hasChanges) {
+                    sendTelegramMessage(
+                        `🛒 <b>רשימת קניות עודכנה</b>\n\n` +
+                        `📦 ${escapeHTML(item)}\n` +
+                        `כמות: ${newQuantity}\n` +
+                        `קטגוריה: ${escapeHTML(category)}\n\n` +
+                        `עודכן ע"י: ${escapeHTML(CURRENT_USER)}`
+                    );
+                }
+            } catch (error) {
+                notify('שגיאה בעדכון', 'error');
+            }
+        }
+
+        // ==========================================
+        // INLINE EDITING
+        // ==========================================
+        
+        function startEditTask(id) {
+            if (!ensureCanEdit()) return;
+            editingTaskId = id;
+            renderTasks();
+        }
+
+        function cancelTaskEdit() {
+            editingTaskId = null;
+            renderTasks();
+        }
+
+        async function saveTaskEdit(id) {
+            if (!ensureCanEdit()) return;
+            const title = document.getElementById('editTitle').value.trim();
+            
+            if (!title) {
+                notify('אנא הזן שם משימה', 'error');
+                return;
+            }
+
+            const updates = {
+                title,
+                category: document.getElementById('editCategory').value,
+                assignedTo: document.getElementById('editAssignee').value,
+                dateType: document.getElementById('editDateType').value || 'deadline',
+                description: document.getElementById('editDescription').value.trim()
+            };
+            
+            const dueInput = document.getElementById('editDue').value;
+            updates.due = dueInput ? dueInput + 'T00:00:00' : null;
+            
+            // Check if anything actually changed before sending notification
+            const oldTask = tasksCache[id];
+            const hasChanges = !oldTask || 
+                oldTask.title !== updates.title ||
+                oldTask.category !== updates.category ||
+                oldTask.assignedTo !== updates.assignedTo ||
+                (oldTask.dateType || 'deadline') !== updates.dateType ||
+                (oldTask.description || '') !== updates.description ||
+                (oldTask.due || null) !== updates.due;
+            
+            await updateTask(id, updates);
+            editingTaskId = null;
+
+            // Only send Telegram notification if something actually changed
+            if (hasChanges) {
+                sendTelegramMessage(
+                    `📋 <b>משימה עודכנה</b>\n\n` +
+                    `📝 ${escapeHTML(title)}\n` +
+                    `👤 אחראי: ${escapeHTML(normalizeAssignee(updates.assignedTo))}\n\n` +
+                    `עודכן ע"י: ${escapeHTML(CURRENT_USER)}`
+                );
+            }
+        }
+
+        // ==========================================
+        // SMART SORTING & URGENCY
+        // ==========================================
+        
+        function getTaskUrgency(task) {
+            if (!task.due || task.status === 'done') return 'normal';
+            
+            const today = startOfLocalDay(new Date());
+            const dueDay = startOfLocalDay(new Date(task.due));
+            const diffDays = Math.floor((dueDay - today) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) return 'overdue';
+            if (diffDays === 0) return 'today';
+            if (diffDays <= 3) return 'soon';
+            return 'normal';
+        }
+
+        function getUrgencyColor(urgency) {
+            return {
+                overdue: '#f56565',
+                today: '#ed8936',
+                soon: '#ecc94b',
+                normal: '#4299e1'
+            }[urgency];
+        }
+
+        function getUrgencyIcon(urgency) {
+            return {
+                overdue: '🔥',
+                today: '⏰',
+                soon: '📅',
+                normal: ''
+            }[urgency];
+        }
+
+        // FIXED: Compare day-to-day, not time-to-time
+        function startOfLocalDay(date) {
+            return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        }
+
+        function isOverdue(task) {
+            if (!task.due || task.status === 'done') return false;
+            const today = startOfLocalDay(new Date());
+            const dueDay = startOfLocalDay(new Date(task.due));
+            return dueDay < today;
+        }
+
+        function isToday(task) {
+            if (!task.due || task.status === 'done') return false;
+            const today = startOfLocalDay(new Date());
+            const dueDay = startOfLocalDay(new Date(task.due));
+            return dueDay.getTime() === today.getTime();
+        }
+
+        function isThisWeek(task) {
+            if (!task.due || task.status === 'done') return false;
+            const today = startOfLocalDay(new Date());
+            const dueDay = startOfLocalDay(new Date(task.due));
+            const weekFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+            return dueDay >= today && dueDay <= weekFromNow;
+        }
+
+        function formatDueDate(dueString) {
+            const today = startOfLocalDay(new Date());
+            const dueDay = startOfLocalDay(new Date(dueString));
+            const diffDays = Math.round((dueDay - today) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) return `באיחור ${Math.abs(diffDays)} ימים!`;
+            if (diffDays === 0) return 'היום!';
+            if (diffDays === 1) return 'מחר';
+            if (diffDays <= 7) return `עוד ${diffDays} ימים`;
+            return formatDate(dueString);
+        }
+
+        function smartSortTasks(tasks) {
+            return tasks.sort((a, b) => {
+                if (a.status !== b.status) {
+                    return a.status === 'open' ? -1 : 1;
+                }
+                
+                if (a.status === 'open') {
+                    const aOverdue = isOverdue(a);
+                    const bOverdue = isOverdue(b);
+                    
+                    if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
+                    
+                    if (a.due && b.due) {
+                        return new Date(a.due) - new Date(b.due);
+                    }
+                    
+                    if (a.due) return -1;
+                    if (b.due) return 1;
+                }
+                
+                return b.updatedAt - a.updatedAt;
+            });
+        }
+
+        // ==========================================
+        // SEARCH & FILTERS
+        // ==========================================
+        
+        function applyFilters(tasks) {
+            const searchTerm = (document.getElementById('searchTasks')?.value || '').toLowerCase();
+            const filterAssignee = document.getElementById('filterTaskAssignee')?.value || '';
+            const filterStatus = document.getElementById('filterTaskStatus')?.value || '';
+
+            return tasks.filter(task => {
+                // Extended search: title + description + category + assignee
+                const titleText = (task.title || '').toLowerCase();
+                const descriptionText = (task.description || '').toLowerCase();
+                const categoryText = normalizeTaskCategory(task.category).toLowerCase();
+                const assigneeText = normalizeAssignee(task.assignedTo).toLowerCase();
+                
+                const matchesSearch = !searchTerm ||
+                    titleText.includes(searchTerm) ||
+                    descriptionText.includes(searchTerm) ||
+                    categoryText.includes(searchTerm) ||
+                    assigneeText.includes(searchTerm);
+                
+                const normalizedTaskAssignee = normalizeAssignee(task.assignedTo);
+                const matchesAssignee = !filterAssignee || normalizedTaskAssignee === filterAssignee;
+                
+                let matchesStatus = true;
+                if (filterStatus === 'open') matchesStatus = task.status === 'open';
+                else if (filterStatus === 'done') matchesStatus = task.status === 'done';
+                else if (filterStatus === 'overdue') matchesStatus = task.status === 'open' && isOverdue(task);
+                else if (filterStatus === 'today') matchesStatus = task.status === 'open' && isToday(task);
+                else if (filterStatus === 'week') matchesStatus = task.status === 'open' && isThisWeek(task);
+                
+                return matchesSearch && matchesAssignee && matchesStatus;
+            });
+        }
+
+        // ==========================================
+        // RENDERING
+        // ==========================================
+        
+        function renderTasks() {
+            const container = document.getElementById('tasksContainer');
+            let tasks = Object.values(tasksCache);
+
+            tasks = applyFilters(tasks);
+
+            if (tasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>אין משימות</p></div>';
+                return;
+            }
+
+            tasks = smartSortTasks(tasks);
+
+            container.innerHTML = tasks.map(task => {
+                const isEditing = editingTaskId === task.id;
+                const urgency = getTaskUrgency(task);
+                const borderColor = getUrgencyColor(urgency);
+                const urgencyIcon = getUrgencyIcon(urgency);
+                const normalizedCategory = normalizeTaskCategory(task.category);
+                const normalizedAssignee = normalizeAssignee(task.assignedTo);
+                const dateType = task.dateType || 'deadline';
+                
+                if (isEditing) {
+                    return `
+                        <div class="item-card edit-mode" style="border-right: 4px solid ${borderColor};">
+                            <input type="text" id="editTitle" value="${escapeHTML(task.title)}" class="edit-input" placeholder="שם המשימה">
+                            <select id="editCategory" class="edit-input">
+                                <option value="בית" ${normalizedCategory === 'בית' ? 'selected' : ''}>🏠 בית</option>
+                                <option value="ליה" ${normalizedCategory === 'ליה' ? 'selected' : ''}>👧 ליה</option>
+                                <option value="רומי" ${normalizedCategory === 'רומי' ? 'selected' : ''}>👧 רומי</option>
+                                <option value="ליה ורומי יחד" ${normalizedCategory === 'ליה ורומי יחד' ? 'selected' : ''}>👧 ליה ורומי יחד</option>
+                                <option value="קניות" ${normalizedCategory === 'קניות' ? 'selected' : ''}>🛒 קניות</option>
+                                <option value="אחר" ${normalizedCategory === 'אחר' ? 'selected' : ''}>📦 אחר</option>
+                            </select>
+                            <select id="editAssignee" class="edit-input">
+                                <option value="לירון" ${normalizedAssignee === 'לירון' ? 'selected' : ''}>לירון</option>
+                                <option value="יולי" ${normalizedAssignee === 'יולי' ? 'selected' : ''}>יולי</option>
+                                <option value="ליה" ${normalizedAssignee === 'ליה' ? 'selected' : ''}>ליה</option>
+                                <option value="לירון ויולי" ${normalizedAssignee === 'לירון ויולי' ? 'selected' : ''}>לירון ויולי</option>
+                            </select>
+                            <select id="editDateType" class="edit-input">
+                                <option value="deadline" ${dateType === 'deadline' ? 'selected' : ''}>⏳ עד תאריך</option>
+                                <option value="specific" ${dateType === 'specific' ? 'selected' : ''}>📅 בתאריך ספציפי</option>
+                            </select>
+                            <input type="date" id="editDue" value="${task.due ? task.due.split('T')[0] : ''}" class="edit-input">
+                            <textarea id="editDescription" class="edit-input" placeholder="פרטים">${escapeHTML(task.description || '')}</textarea>
+                            <div class="item-actions" style="margin-top: 12px;">
+                                <button class="btn btn-success btn-small" onclick="saveTaskEdit('${task.id}')">💾 שמור</button>
+                                <button class="btn btn-delete btn-small" onclick="cancelTaskEdit()">✖️ ביטול</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Date label with date type prefix
+                let dateLabel = '';
+                if (task.due) {
+                    const baseFormatted = formatDueDate(task.due);
+                    if (isOverdue(task)) {
+                        dateLabel = dateType === 'specific'
+                            ? baseFormatted.replace('באיחור', 'עבר התאריך')
+                            : baseFormatted;
+                    } else if (dateType === 'specific') {
+                        dateLabel = isToday(task) ? '📅 היום' : `📅 ${baseFormatted}`;
+                    } else {
+                        dateLabel = `⏳ עד ${baseFormatted}`;
+                    }
+                }
+                
+                return `
+                    <div class="item-card ${task.status === 'done' ? 'completed' : ''}" style="border-right: 4px solid ${borderColor};">
+                        <div class="item-title">
+                            ${urgencyIcon} ${escapeHTML(task.title)}
+                        </div>
+                        <div class="item-meta">
+                            <span class="badge badge-category">${escapeHTML(normalizedCategory)}</span>
+                            <span class="badge badge-person">${escapeHTML(normalizedAssignee)}</span>
+                            ${task.due ? `<span class="badge" style="background: ${borderColor}; color: white;">${dateLabel}</span>` : ''}
+                            ${wasRecentlyUpdated(task.updatedAt) ? `<span class="badge badge-updated">עודכן ע"י ${escapeHTML(task.lastEditedBy)}</span>` : ''}
+                        </div>
+                        ${task.description ? `<div style="color: var(--text-secondary); font-size: 0.9em; margin: 12px 0;">${escapeHTML(task.description)}</div>` : ''}
+                        ${!isReadOnlyUser() ? `<div class="item-actions">
+                            <button class="btn ${task.status === 'open' ? 'btn-action-primary' : 'btn-action-secondary'} btn-small" 
+                                    onclick="toggleTaskStatus('${task.id}', '${task.status}')">
+                                ${task.status === 'open' ? '✅ סמן כבוצע' : '↩️ החזר לפתוח'}
+                            </button>
+                            <button class="btn btn-action-secondary btn-small" onclick="startEditTask('${task.id}')">✏️ ערוך</button>
+                            <button class="btn btn-action-delete btn-small" onclick="deleteTask('${task.id}')" title="מחק">🗑️</button>
+                        </div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderShopping() {
+            const container = document.getElementById('shoppingContainer');
+            let items = Object.values(shoppingCache);
+
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>אין פריטים</p></div>';
+                return;
+            }
+
+            // Group by category, then sort pending first
+            const categoryIcons = {
+                'סופר': '🛒',
+                'סופר בעבודה': '🏢',
+                'פארם': '💊',
+                'בית': '🏠',
+                'ילדות': '👧',
+                'אחר': '📦'
+            };
+
+            // Sort: pending first, then by category, then by updated
+            items.sort((a, b) => {
+                if (a.status !== b.status) {
+                    return a.status === 'pending' ? -1 : 1;
+                }
+                const catA = a.category || 'סופר';
+                const catB = b.category || 'סופר';
+                if (catA !== catB) return catA.localeCompare(catB);
+                return b.updatedAt - a.updatedAt;
+            });
+
+            container.innerHTML = items.map(item => {
+                const isEditing = editingShoppingId === item.id;
+                const category = item.category || 'סופר';
+                const catIcon = categoryIcons[category] || '📦';
+
+                if (isEditing) {
+                    return `
+                        <div class="item-card edit-mode" style="border-right: 4px solid #38b2ac;">
+                            <input type="text" id="editShoppingItem" value="${escapeHTML(item.item)}" class="edit-input" placeholder="שם הפריט">
+                            <input type="number" id="editShoppingQty" value="${item.quantity}" min="1" class="edit-input">
+                            <select id="editShoppingCategory" class="edit-input">
+                                <option value="סופר" ${category === 'סופר' ? 'selected' : ''}>🛒 סופר</option>
+                                <option value="סופר בעבודה" ${category === 'סופר בעבודה' ? 'selected' : ''}>🏢 סופר בעבודה</option>
+                                <option value="פארם" ${category === 'פארם' ? 'selected' : ''}>💊 פארם</option>
+                                <option value="בית" ${category === 'בית' ? 'selected' : ''}>🏠 בית</option>
+                                <option value="ילדות" ${category === 'ילדות' ? 'selected' : ''}>👧 ילדות</option>
+                                <option value="אחר" ${category === 'אחר' ? 'selected' : ''}>📦 אחר</option>
+                            </select>
+                            <div class="item-actions" style="margin-top: 12px;">
+                                <button class="btn btn-success btn-small" onclick="saveShoppingEdit('${item.id}')">💾 שמור</button>
+                                <button class="btn btn-delete btn-small" onclick="cancelShoppingEdit()">✖️ ביטול</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="item-card ${item.status === 'bought' ? 'completed' : ''}" style="border-right: 4px solid #38b2ac;">
+                        <div class="item-title">${item.quantity > 1 ? item.quantity + 'x ' : ''}${escapeHTML(item.item)}</div>
+                        <div class="item-meta">
+                            <span class="badge badge-category">${catIcon} ${escapeHTML(category)}</span>
+                            ${wasRecentlyUpdated(item.updatedAt) ? `<span class="badge badge-updated">עודכן ע"י ${escapeHTML(item.lastEditedBy)}</span>` : ''}
+                        </div>
+                        ${!isReadOnlyUser() ? `<div class="item-actions">
+                            <button class="btn ${item.status === 'pending' ? 'btn-action-primary' : 'btn-action-secondary'} btn-small" 
+                                    onclick="toggleShoppingStatus('${item.id}', '${item.status}')">
+                                ${item.status === 'pending' ? (category === 'סופר בעבודה' ? '✅ לקחתי' : '✅ נקנה') : '↩️ החזר'}
+                            </button>
+                            <button class="btn btn-action-secondary btn-small" onclick="startEditShopping('${item.id}')">✏️ ערוך</button>
+                            <button class="btn btn-action-delete btn-small" onclick="deleteShopping('${item.id}')" title="מחק">🗑️</button>
+                        </div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderActivityFeed(activities) {
+            const feedContainers = [
+                document.getElementById('activityFeed'), 
+                document.getElementById('dashboardActivity')
+            ];
+            
+            if (!activities) {
+                feedContainers.forEach(c => {
+                    if (c) c.innerHTML = '<div class="empty-state"><p>אין פעילות</p></div>';
+                });
+                return;
+            }
+
+            const activityArray = Object.values(activities).sort((a, b) => b.timestamp - a.timestamp);
+            
+            const html = activityArray.slice(0, 10).map(activity => {
+                let text = '';
+                const user = escapeHTML(activity.user);
+                if (activity.type === 'task_created') {
+                    text = `${user} הוסיף: ${escapeHTML(activity.title)}`;
+                } else if (activity.type === 'task_completed') {
+                    text = `✅ ${user} סיים: ${escapeHTML(activity.title || 'משימה')}`;
+                } else if (activity.type === 'shopping_added') {
+                    text = `${user} הוסיף לקניות: ${escapeHTML(activity.item)}`;
+                } else if (activity.type === 'shopping_bought') {
+                    text = `✅ ${user} קנה: ${escapeHTML(activity.item)}`;
+                } else if (activity.type === 'shopping_taken') {
+                    text = `✅ ${user} לקח: ${escapeHTML(activity.item)}`;
+                }
+                
+                return `
+                    <div class="activity-item">
+                        <div>${text}</div>
+                        <div class="activity-time">${formatTimestamp(activity.timestamp)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            feedContainers.forEach(c => {
+                if (c) c.innerHTML = html;
+            });
+        }
+
+        function updateDashboard() {
+            const tasks = Object.values(tasksCache);
+            const shopping = Object.values(shoppingCache);
+
+            // Only overdue (not today) - "today" has its own card
+            const urgent = tasks.filter(t => t.status === 'open' && isOverdue(t)).length;
+            const today = tasks.filter(t => t.status === 'open' && isToday(t)).length;
+            const active = tasks.filter(t => t.status === 'open').length;
+            const pendingShopping = shopping.filter(i => i.status === 'pending').length;
+
+            document.getElementById('urgentCount').textContent = urgent;
+            document.getElementById('todayCount').textContent = today;
+            document.getElementById('activeCount').textContent = active;
+            document.getElementById('shoppingCount').textContent = pendingShopping;
+        }
+
+        // ==========================================
+        // HELPER FUNCTIONS
+        // ==========================================
+        
+        // Prevent HTML injection and display bugs from special characters
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+        
+        // Normalize old task categories to new ones (backward compatibility)
+        function normalizeTaskCategory(category) {
+            if (category === 'ילדים' || category === 'ילדות') return 'ליה ורומי יחד';
+            return category || 'אחר';
+        }
+        
+        // Normalize old assignee values to new ones (backward compatibility)
+        function normalizeAssignee(assignee) {
+            if (assignee === 'שניהם') return 'לירון ויולי';
+            return assignee || 'לירון';
+        }
+        
+        function wasRecentlyUpdated(timestamp) {
+            return Date.now() - timestamp < 60000;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('he-IL');
+        }
+
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'עכשיו';
+            if (diff < 3600000) return Math.floor(diff / 60000) + ' דקות';
+            if (diff < 86400000) return Math.floor(diff / 3600000) + ' שעות';
+            return date.toLocaleDateString('he-IL');
+        }
+
+        function toggleAddTaskForm() {
+            const form = document.getElementById('addTaskForm');
+            const btn = document.getElementById('addTaskBtn');
+            
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                btn.style.display = 'none';
+                setTimeout(() => {
+                    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            } else {
+                form.style.display = 'none';
+                btn.style.display = 'block';
+            }
+        }
+
+        // ==========================================
+        // TAB NAVIGATION & FAB
+        // ==========================================
+        
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                goToTab(tab.dataset.tab);
+            });
+        });
+
+        function goToTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            // Update FAB visibility (hidden for viewers)
+            const fab = document.getElementById('fab');
+            if (!isReadOnlyUser() && (tabName === 'tasks' || tabName === 'shopping')) {
+                fab.classList.add('show');
+            } else {
+                fab.classList.remove('show');
+            }
+
+            // Hide add forms for viewers
+            applyReadOnlyMode();
+
+            if (tabName === 'dashboard') updateDashboard();
+        }
+
+        function applyReadOnlyMode() {
+            const isViewer = isReadOnlyUser();
+            
+            // Hide/show add task button and form
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const addTaskForm = document.getElementById('addTaskForm');
+            if (addTaskBtn) addTaskBtn.style.display = isViewer ? 'none' : '';
+            if (addTaskForm && isViewer) addTaskForm.style.display = 'none';
+            
+            // Hide add shopping section
+            const shoppingAddSection = document.querySelector('#shopping .add-section');
+            if (shoppingAddSection) shoppingAddSection.style.display = isViewer ? 'none' : '';
+            
+            // Hide quick action buttons in dashboard
+            const dashboardActions = document.querySelector('#dashboard div[style*="grid-template-columns"]:last-of-type');
+            // (the dashboard quick actions section)
+        }
+
+        function handleFabClick() {
+            if (!ensureCanEdit()) return;
+            const activeTab = document.querySelector('.tab-content.active')?.id;
+            
+            if (activeTab === 'tasks') {
+                const form = document.getElementById('addTaskForm');
+                const btn = document.getElementById('addTaskBtn');
+                
+                form.style.display = 'block';
+                btn.style.display = 'none';
+                
+                setTimeout(() => {
+                    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    document.getElementById('taskTitle')?.focus();
+                }, 100);
+            } else if (activeTab === 'shopping') {
+                const input = document.getElementById('shoppingItem');
+                if (input) {
+                    input.focus();
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+
+        // ==========================================
+        // UI HELPERS
+        // ==========================================
+        
+        function updateStatus(online, text) {
+            const badge = document.getElementById('syncBadge');
+            const statusText = document.getElementById('statusText');
+            badge.className = online ? 'sync-badge online' : 'sync-badge offline';
+            statusText.textContent = text;
+        }
+
+        function notify(msg, type) {
+            const el = document.getElementById('notification');
+            el.textContent = msg;
+            el.style.background = type === 'success' ? '#48bb78' : '#f56565';
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('app').style.display = 'block';
+        }
+
+        // ==========================================
+        // DARK MODE
+        // ==========================================
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            localStorage.setItem('darkMode', isDark ? 'on' : 'off');
+            document.getElementById('darkModeBtn').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function loadDarkMode() {
+            const saved = localStorage.getItem('darkMode');
+            if (saved === 'on') {
+                document.body.classList.add('dark');
+                document.getElementById('darkModeBtn').textContent = '☀️';
+            }
+        }
+
+        // ==========================================
+        // BROWSER NOTIFICATIONS
+        // ==========================================
+
+        function requestNotificationPermission() {
+            if (!ensureCanEdit()) return;
+            if (!('Notification' in window)) {
+                notify('הדפדפן לא תומך בהתראות', 'error');
+                return;
+            }
+
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    notify('✅ התראות הופעלו!', 'success');
+                    new Notification('משפחת הבלר', {
+                        body: 'התראות פועלות עכשיו! 🎉',
+                        icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect fill="%234299e1" width="100" height="100" rx="15"/%3E%3Ctext x="50%25" y="65%25" font-size="60" text-anchor="middle"%3E🏡%3C/text%3E%3C/svg%3E'
+                    });
+                } else {
+                    notify('❌ התראות לא הופעלו', 'error');
+                }
+            });
+        }
+
+        function showBrowserNotification(title, body) {
+            if (Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: body,
+                    icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect fill="%234299e1" width="100" height="100" rx="15"/%3E%3Ctext x="50%25" y="65%25" font-size="60" text-anchor="middle"%3E🏡%3C/text%3E%3C/svg%3E',
+                    tag: 'family-' + Date.now()
+                });
+            }
+        }
+
+        // ==========================================
+        // TELEGRAM INTEGRATION
+        // ==========================================
+
+        let telegramToken = localStorage.getItem('telegramToken') || '';
+        let telegramChatId = localStorage.getItem('telegramChatId') || '';
+        // Track if connection was verified by successful test
+        let telegramVerified = localStorage.getItem('telegramVerified') === 'true';
+
+        function updateTelegramStatus() {
+            const status = document.getElementById('telegramStatus');
+            if (!status) return;
+            
+            if (!telegramToken || !telegramChatId) {
+                // No credentials saved
+                status.textContent = '📱 טלגרם לא מוגדר';
+                status.className = 'telegram-status disconnected';
+            } else if (telegramVerified) {
+                // Test was successful
+                status.textContent = '✅ טלגרם מחובר';
+                status.className = 'telegram-status connected';
+            } else {
+                // Has credentials but not yet tested
+                status.textContent = '⚠️ טלגרם מוגדר - נדרשת בדיקה';
+                status.className = 'telegram-status disconnected';
+                status.style.background = '#fef3c7';
+                status.style.color = '#92400e';
+            }
+        }
+
+        async function getChatId() {
+            if (!ensureCanEdit()) return;
+            const token = document.getElementById('telegramToken').value.trim();
+            if (!token) {
+                notify('אנא הזן Token קודם', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+                const data = await response.json();
+                
+                if (!data.ok) {
+                    notify('Token לא תקין', 'error');
+                    return;
+                }
+
+                if (data.result.length === 0) {
+                    notify('שלחו הודעה בקבוצה קודם!', 'error');
+                    return;
+                }
+
+                // Find the most recent message with chat info
+                const latestUpdate = data.result[data.result.length - 1];
+                const chatId = latestUpdate.message?.chat?.id || latestUpdate.channel_post?.chat?.id;
+                
+                if (chatId) {
+                    document.getElementById('telegramChatId').value = chatId;
+                    notify('✅ Chat ID נמצא!', 'success');
+                } else {
+                    notify('לא נמצא Chat ID - שלחו הודעה בקבוצה', 'error');
+                }
+            } catch (error) {
+                notify('שגיאה: ' + error.message, 'error');
+            }
+        }
+
+        function saveTelegramSettings() {
+            if (!ensureCanEdit()) return;
+            const token = document.getElementById('telegramToken').value.trim();
+            const chatId = document.getElementById('telegramChatId').value.trim();
+
+            if (!token || !chatId) {
+                notify('אנא מלא את שני השדות', 'error');
+                return;
+            }
+
+            telegramToken = token;
+            telegramChatId = chatId;
+            // Reset verified status - new settings need to be tested
+            telegramVerified = false;
+            localStorage.setItem('telegramToken', token);
+            localStorage.setItem('telegramChatId', chatId);
+            localStorage.setItem('telegramVerified', 'false');
+            
+            updateTelegramStatus();
+            notify('✅ נשמר! לחץ "בדוק חיבור" לאימות', 'success');
+        }
+
+        async function sendTelegramMessage(text) {
+            if (!telegramToken || !telegramChatId) return;
+
+            try {
+                await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: telegramChatId,
+                        text: text,
+                        parse_mode: 'HTML'
+                    })
+                });
+            } catch (error) {
+                console.error('Telegram error:', error);
+            }
+        }
+
+        async function testTelegram() {
+            if (!ensureCanEdit()) return;
+            if (!telegramToken || !telegramChatId) {
+                notify('הגדר טלגרם קודם', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: telegramChatId,
+                        text: `🧪 <b>בדיקת חיבור</b>\n\nשלום! המערכת מחוברת בהצלחה 🎉\n\n👤 ${CURRENT_USER}`,
+                        parse_mode: 'HTML'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.ok) {
+                    // Success - mark as verified
+                    telegramVerified = true;
+                    localStorage.setItem('telegramVerified', 'true');
+                    updateTelegramStatus();
+                    notify('✅ הודעת בדיקה נשלחה! טלגרם מחובר', 'success');
+                } else {
+                    // API returned error
+                    telegramVerified = false;
+                    localStorage.setItem('telegramVerified', 'false');
+                    updateTelegramStatus();
+                    notify(`❌ חיבור נכשל: ${data.description || 'שגיאה לא ידועה'}`, 'error');
+                }
+            } catch (error) {
+                telegramVerified = false;
+                localStorage.setItem('telegramVerified', 'false');
+                updateTelegramStatus();
+                notify('❌ חיבור נכשל - בדוק Token/Chat ID', 'error');
+            }
+        }
+
+        function disconnectTelegram() {
+            if (!ensureCanEdit()) return;
+            if (!confirm('לנתק את הטלגרם?')) return;
+            
+            telegramToken = '';
+            telegramChatId = '';
+            telegramVerified = false;
+            localStorage.removeItem('telegramToken');
+            localStorage.removeItem('telegramChatId');
+            localStorage.removeItem('telegramVerified');
+            
+            document.getElementById('telegramToken').value = '';
+            document.getElementById('telegramChatId').value = '';
+            
+            updateTelegramStatus();
+            notify('טלגרם נותק', 'success');
+        }
+
+        // ==========================================
+        // EMAIL
+        // ==========================================
+
+        function sendEmail() {
+            if (!ensureCanEdit()) return;
+            const recipient = document.getElementById('emailRecipient').value.trim();
+            const subject = document.getElementById('emailSubject').value.trim();
+            const body = document.getElementById('emailBody').value.trim();
+
+            if (!recipient) {
+                notify('אנא הזן כתובת מייל', 'error');
+                return;
+            }
+
+            const mailto = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailto;
+            notify('פותח אפליקציית מייל...', 'success');
+        }
+
+        function openGmail() {
+            if (!ensureCanEdit()) return;
+            const recipient = document.getElementById('emailRecipient').value.trim();
+            const subject = document.getElementById('emailSubject').value.trim();
+            const body = document.getElementById('emailBody').value.trim();
+
+            if (!recipient) {
+                notify('אנא הזן כתובת מייל', 'error');
+                return;
+            }
+
+            const gmailUrl =
+                'https://mail.google.com/mail/?view=cm&fs=1' +
+                '&to=' + encodeURIComponent(recipient) +
+                '&su=' + encodeURIComponent(subject) +
+                '&body=' + encodeURIComponent(body);
+
+            window.open(gmailUrl, '_blank');
+            notify('פותח Gmail...', 'success');
+        }
+
+        // ==========================================
+        // SETTINGS MODAL
+        // ==========================================
+
+        function openSettings() {
+            // Load saved values
+            document.getElementById('telegramToken').value = telegramToken;
+            document.getElementById('telegramChatId').value = telegramChatId;
+            
+            // Show current Chat ID display if exists
+            const chatIdDisplay = document.getElementById('currentChatIdDisplay');
+            const chatIdValue = document.getElementById('currentChatIdValue');
+            if (telegramChatId) {
+                chatIdDisplay.style.display = 'block';
+                chatIdValue.textContent = telegramChatId;
+            } else {
+                chatIdDisplay.style.display = 'none';
+            }
+            
+            // Show tech info
+            document.getElementById('settingsHouseId').textContent = HOUSE_ID;
+            document.getElementById('settingsCurrentUser').textContent = CURRENT_USER;
+            
+            // Hide sensitive settings for viewers (Lia)
+            const isViewer = isReadOnlyUser();
+            const sensitiveSections = document.querySelectorAll('.settings-sensitive');
+            sensitiveSections.forEach(el => {
+                el.style.display = isViewer ? 'none' : '';
+            });
+            
+            // Show viewer message
+            const viewerMsg = document.getElementById('viewerSettingsMsg');
+            if (viewerMsg) {
+                viewerMsg.style.display = isViewer ? 'block' : 'none';
+            }
+            
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        // ==========================================
+        // PWA - SERVICE WORKER
+        // ==========================================
+
+        // Register inline service worker for PWA
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', e => self.skipWaiting());
+                self.addEventListener('activate', e => self.clients.claim());
+                self.addEventListener('fetch', e => {});
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+
+        // ==========================================
+        // ENTER KEY SUPPORT
+        // ==========================================
+
+        // Enter key in shopping item field adds the item
+        document.addEventListener('DOMContentLoaded', () => {
+            const shoppingInput = document.getElementById('shoppingItem');
+            if (shoppingInput) {
+                shoppingInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        createShoppingItem();
+                    }
+                });
+            }
+
+            const shoppingQty = document.getElementById('shoppingQty');
+            if (shoppingQty) {
+                shoppingQty.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        createShoppingItem();
+                    }
+                });
+            }
+
+            // Enter in task title field
+            const taskTitle = document.getElementById('taskTitle');
+            if (taskTitle) {
+                taskTitle.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        createTask();
+                    }
+                });
+            }
+        });
+
+        // Initialize on load
+        loadDarkMode();
+        updateTelegramStatus();
+    </script>
+</body>
+</html>
